@@ -335,4 +335,8 @@ sketch
 pyvenv.cfg
 pip-selfcheck.json
 
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
 # End of https://www.toptal.com/developers/gitignore/api/python,node,react,venv
