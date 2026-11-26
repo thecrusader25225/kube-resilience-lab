@@ -15,7 +15,10 @@ from controller.k8s import (
 )
 
 from controller.experiments.pod_delete import run_pod_deletion
-
+from controller.experiments.container_crash import run_container_crash
+from controller.experiments.readiness_failure import (
+    run_readiness_failure,
+)
 
 def show_status(core, apps, discovery, namespace, deployment_name, service_name):
     deployment = get_deployment(
@@ -25,7 +28,6 @@ def show_status(core, apps, discovery, namespace, deployment_name, service_name)
     )
 
     selector = get_pod_selector(deployment)
-
     pods = get_ready_pods(core, namespace, selector)
 
     endpoints = get_ready_endpoint_count(
@@ -115,12 +117,26 @@ def main():
         help="Delete a Pod and measure recovery",
     )
 
+    crash_parser = subparsers.add_parser(
+        "crash-container",
+        help="Terminate a container and measure restart recovery",
+    )
+    readiness_parser = subparsers.add_parser(
+    "readiness-failure",
+    help="Inject readiness failure and measure endpoint changes",
+)
+
     events_parser = subparsers.add_parser(
         "events",
         help="Watch Kubernetes events",
     )
 
-    for command_parser in (status_parser, delete_parser):
+    for command_parser in (
+        status_parser,
+        delete_parser,
+        crash_parser,
+        readiness_parser,
+    ):
         command_parser.add_argument(
             "--namespace",
             default="krlab",
@@ -147,6 +163,27 @@ def main():
         type=int,
         default=120,
     )
+
+    crash_parser.add_argument(
+        "--target-pod",
+        default=None,
+        help="Optional Pod name whose container will be terminated",
+    )
+
+    crash_parser.add_argument(
+        "--container",
+        default="api",
+        help="Container name to crash",
+    )
+
+    crash_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=90,
+    )
+    readiness_parser.add_argument("--target-pod", default=None)
+    readiness_parser.add_argument("--timeout", type=int, default=60)
+    readiness_parser.add_argument("--container", default="api")
 
     events_parser.add_argument(
         "--namespace",
@@ -185,6 +222,37 @@ def main():
             )
 
             print(json.dumps(result, indent=2))
+
+        elif args.command == "crash-container":
+            result = run_container_crash(
+                core=core,
+                apps=apps,
+                discovery=discovery,
+                namespace=args.namespace,
+                deployment_name=args.deployment,
+                service_name=args.service,
+                target_pod=args.target_pod,
+                container_name=args.container,
+                timeout=args.timeout,
+            )
+
+            print(json.dumps(result, indent=2))
+
+        elif args.command == "readiness-failure":
+            result = run_readiness_failure(
+                core=core,
+                apps=apps,
+                discovery=discovery,
+                namespace=args.namespace,
+                deployment_name=args.deployment,
+                service_name=args.service,
+                target_pod=args.target_pod,
+                container_name=args.container,
+                timeout=args.timeout,
+            )
+
+            print(json.dumps(result, indent=2))
+            
 
         elif args.command == "events":
             watch_events(core, args.namespace)
