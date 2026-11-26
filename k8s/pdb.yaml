@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: resilience-demo-pdb
+  namespace: krlab
+  labels:
+    app.kubernetes.io/part-of: kube-resilience-lab
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: resilience-demo

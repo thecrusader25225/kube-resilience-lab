@@ -16,9 +16,9 @@ from controller.k8s import (
 
 from controller.experiments.pod_delete import run_pod_deletion
 from controller.experiments.container_crash import run_container_crash
-from controller.experiments.readiness_failure import (
-    run_readiness_failure,
-)
+from controller.experiments.readiness_failure import run_readiness_failure
+from controller.experiments.node_drain import run_node_drain
+
 
 def show_status(core, apps, discovery, namespace, deployment_name, service_name):
     deployment = get_deployment(
@@ -121,10 +121,16 @@ def main():
         "crash-container",
         help="Terminate a container and measure restart recovery",
     )
+
     readiness_parser = subparsers.add_parser(
-    "readiness-failure",
-    help="Inject readiness failure and measure endpoint changes",
-)
+        "readiness-failure",
+        help="Inject readiness failure and measure endpoint changes",
+    )
+
+    drain_parser = subparsers.add_parser(
+        "drain-node",
+        help="Simulate worker disruption using a PDB-protected eviction",
+    )
 
     events_parser = subparsers.add_parser(
         "events",
@@ -136,6 +142,7 @@ def main():
         delete_parser,
         crash_parser,
         readiness_parser,
+        drain_parser,
     ):
         command_parser.add_argument(
             "--namespace",
@@ -152,38 +159,27 @@ def main():
             default="resilience-demo",
         )
 
-    delete_parser.add_argument(
-        "--target-pod",
-        default=None,
-        help="Optional Pod name to delete",
-    )
+    delete_parser.add_argument("--target-pod", default=None)
+    delete_parser.add_argument("--timeout", type=int, default=120)
 
-    delete_parser.add_argument(
-        "--timeout",
-        type=int,
-        default=120,
-    )
+    crash_parser.add_argument("--target-pod", default=None)
+    crash_parser.add_argument("--container", default="api")
+    crash_parser.add_argument("--timeout", type=int, default=90)
 
-    crash_parser.add_argument(
-        "--target-pod",
-        default=None,
-        help="Optional Pod name whose container will be terminated",
-    )
-
-    crash_parser.add_argument(
-        "--container",
-        default="api",
-        help="Container name to crash",
-    )
-
-    crash_parser.add_argument(
-        "--timeout",
-        type=int,
-        default=90,
-    )
     readiness_parser.add_argument("--target-pod", default=None)
     readiness_parser.add_argument("--timeout", type=int, default=60)
     readiness_parser.add_argument("--container", default="api")
+
+    drain_parser.add_argument(
+        "--target-node",
+        default=None,
+        help="Worker node to disrupt; defaults to the first eligible worker",
+    )
+    drain_parser.add_argument(
+        "--timeout",
+        type=int,
+        default=180,
+    )
 
     events_parser.add_argument(
         "--namespace",
@@ -220,7 +216,6 @@ def main():
                 target_pod=args.target_pod,
                 timeout=args.timeout,
             )
-
             print(json.dumps(result, indent=2))
 
         elif args.command == "crash-container":
@@ -235,7 +230,6 @@ def main():
                 container_name=args.container,
                 timeout=args.timeout,
             )
-
             print(json.dumps(result, indent=2))
 
         elif args.command == "readiness-failure":
@@ -250,9 +244,20 @@ def main():
                 container_name=args.container,
                 timeout=args.timeout,
             )
-
             print(json.dumps(result, indent=2))
-            
+
+        elif args.command == "drain-node":
+            result = run_node_drain(
+                core=core,
+                apps=apps,
+                discovery=discovery,
+                namespace=args.namespace,
+                deployment_name=args.deployment,
+                service_name=args.service,
+                target_node=args.target_node,
+                timeout=args.timeout,
+            )
+            print(json.dumps(result, indent=2))
 
         elif args.command == "events":
             watch_events(core, args.namespace)
