@@ -18,7 +18,7 @@ from controller.experiments.pod_delete import run_pod_deletion
 from controller.experiments.container_crash import run_container_crash
 from controller.experiments.readiness_failure import run_readiness_failure
 from controller.experiments.node_drain import run_node_drain
-
+from controller.metrics import publish_experiment_result
 
 def show_status(core, apps, discovery, namespace, deployment_name, service_name):
     deployment = get_deployment(
@@ -216,6 +216,7 @@ def main():
                 target_pod=args.target_pod,
                 timeout=args.timeout,
             )
+            publish_experiment_result(result)
             print(json.dumps(result, indent=2))
 
         elif args.command == "crash-container":
@@ -230,6 +231,7 @@ def main():
                 container_name=args.container,
                 timeout=args.timeout,
             )
+            publish_experiment_result(result)
             print(json.dumps(result, indent=2))
 
         elif args.command == "readiness-failure":
@@ -244,6 +246,7 @@ def main():
                 container_name=args.container,
                 timeout=args.timeout,
             )
+            publish_experiment_result(result)
             print(json.dumps(result, indent=2))
 
         elif args.command == "drain-node":
@@ -257,6 +260,7 @@ def main():
                 target_node=args.target_node,
                 timeout=args.timeout,
             )
+            publish_experiment_result(result)
             print(json.dumps(result, indent=2))
 
         elif args.command == "events":

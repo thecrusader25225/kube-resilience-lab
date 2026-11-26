@@ -1,0 +1,19 @@
+
+serviceMonitor:
+  selfMonitor:
+    enabled: true
+    interval: 30s
+
+  enabled: true
+
+  defaults:
+    module: http_2xx
+    interval: 2s
+    scrapeTimeout: 10s
+
+  targets:
+    - name: resilience-demo
+      url: http://resilience-demo.krlab.svc.cluster.local/health/ready
+      module: http_2xx
+      interval: 2s
+      scrapeTimeout: 10s

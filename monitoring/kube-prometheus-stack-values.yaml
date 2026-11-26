@@ -1,0 +1,52 @@
+
+prometheus:
+  prometheusSpec:
+    replicas: 1
+
+    retention: 3d
+    retentionSize: 2GB
+
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+
+    # Discover ServiceMonitors and PodMonitors across namespaces.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorNamespaceSelector: {}
+
+    podMonitorSelectorNilUsesHelmValues: false
+    podMonitorNamespaceSelector: {}
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 750m
+        memory: 1Gi
+
+grafana:
+  persistence:
+    enabled: false
+
+  service:
+    type: ClusterIP
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 250m
+      memory: 1024Mi
+
+alertmanager:
+  enabled: true
+
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi

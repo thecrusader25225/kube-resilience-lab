@@ -1,0 +1,20 @@
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: resilience-demo
+  namespace: krlab
+  labels:
+    app.kubernetes.io/part-of: kube-resilience-lab
+spec:
+  namespaceSelector:
+    matchNames:
+      - krlab
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: resilience-demo
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
